@@ -1,0 +1,255 @@
+@startuml SuperMario_Class_Diagram
+
+' Title and style
+title SuperMario Game - Class Diagram
+skinparam classAttributeIconSize 0
+skinparam classFontSize 11
+skinparam packageStyle rectangle
+
+' SFML Base Class
+package "SFML Library" {
+    abstract class sf::Drawable {
+        {abstract} +draw()
+    }
+}
+
+' Base Entity Class
+abstract class Entity {
+    # sf::Texture texture
+    # sf::Sprite sprite
+    # sf::Vector2f position
+    # bool isAlive
+    # bool isFriendly
+    # bool killable
+    --
+    +Entity()
+    +~Entity()
+    --
+    +moveLeft()
+    +moveRight()
+    +moveTop()
+    +moveBottom()
+    +getPosition(): Vector2f
+    +setPosition(Vector2f)
+    +left(): float
+    +right(): float
+    +top(): float
+    +bottom(): float
+    --
+    {abstract} +update()
+    +draw(RenderTarget&)
+    +repair()
+    +reset()
+    +dead()
+    +getIsAlive(): bool
+    +isKillable(): bool
+    +getIsFriendly(): bool
+    +getSprite(): Sprite&
+}
+
+' Player Class
+class Mario {
+    - bool bigMario
+    - bool canJump
+    - float velocityX
+    - float velocityY
+    - int currentTime
+    --
+    +Mario()
+    +update(int gameState)
+    +isBig(): bool
+    +setBigMario(bool)
+    +fallDown()
+    +killingMove()
+    +goToStart()
+    +getCurrentTime(): int
+    +setCanJump(bool)
+}
+
+' Enemy Classes
+class Turtle {
+    +Turtle(Vector2f position)
+    +update()
+}
+
+class Spikey {
+    +Spikey(Vector2f position)
+    +update()
+}
+
+class Plant1 {
+    +Plant1(Vector2f position)
+    +update()
+}
+
+class Plant2 {
+    +Plant2(Vector2f position)
+    +update()
+}
+
+class FlyTur {
+    +FlyTur(Vector2f position)
+    +update()
+}
+
+class Abysss {
+    +Abysss(Vector2f position)
+    +update()
+}
+
+' Collectible Class
+class Bonus {
+    +Bonus(Vector2f position)
+    +update()
+}
+
+' TileMap Class
+class TileMap {
+    - sf::VertexArray vertices
+    - sf::Texture tileset
+    - int** tileArray
+    - int width
+    - int height
+    --
+    +TileMap()
+    +load(string filename): bool
+    +loadArrayFromArray(string filename)
+    +draw(RenderTarget&)
+    +collision(Entity&, ...)
+    +getMapWidth(): int
+    +min4(float*): float
+    +getBonus(): bool
+    +setBonus(bool)
+}
+
+' Game Controller Class
+class Game {
+    - sf::RenderWindow* window
+    - Mario* mario
+    - TileMap* map
+    - Menu* menu
+    - GameInfo* gameInfo
+    - vector<Entity*> enemies
+    - vector<Entity*> bonuses
+    - int gameState
+    - sf::View camera
+    --
+    +Game()
+    +~Game()
+    +run()
+    --
+    - update()
+    - render()
+    - updateSFMLEvents()
+    - intersection(Mario&, Entity&)
+    - addMobs()
+    - drawMobs()
+    - Bonuses()
+    - drawMenu(int)
+    - cameraMovement()
+    - repairSFMLTextures()
+}
+
+' Menu Class
+class Menu {
+    - sf::Font font
+    - sf::Text[] menuItems
+    - int selectedItem
+    - bool isON
+    - struct result[]
+    --
+    +Menu()
+    +draw(RenderWindow&, int)
+    +drawMenuBackground()
+    +drawBestResults()
+    +drawHelpMenu()
+    +GetPressedItem(): int
+    +setPressedItem(int)
+    +MoveUp()
+    +MoveDown()
+    +isON(): bool
+    +setIsON(bool)
+    +readResultsFromFile()
+    +loadResultsToArray()
+    +sortResults()
+    +comparator(result, result): bool
+    +gameWon(int, ...)
+    +followMario(int)
+}
+
+' GameInfo (HUD) Class
+class GameInfo {
+    - sf::Font font
+    - sf::Text scoreText
+    - sf::Text timeText
+    - sf::Text coinsText
+    - int score
+    - int coins
+    - int lives
+    - sf::Clock clock
+    --
+    +GameInfo()
+    +draw(RenderWindow&, int)
+    +followMario(int)
+    +countTime()
+    +getLife(): int
+    +showLife1()
+    +showLife2()
+    +increaseCoins()
+    +increaseScoreCoins()
+    +increaseScoreBonus()
+    +typeUserName(): string
+    +saveResultToFile()
+    +properFormat3(int): string
+    +properFormat4(int): string
+    +reset()
+}
+
+' Screenshot Utility Class
+class Screenshot {
+    {static} +create(RenderWindow*)
+    {static} +removeSpace(string&)
+}
+
+' Relationships
+sf::Drawable <|-- Entity
+Entity <|-- Mario
+Entity <|-- Turtle
+Entity <|-- Spikey
+Entity <|-- Plant1
+Entity <|-- Plant2
+Entity <|-- FlyTur
+Entity <|-- Abysss
+Entity <|-- Bonus
+
+Game o-- Mario : manages >
+Game o-- TileMap : uses >
+Game o-- Menu : uses >
+Game o-- GameInfo : uses >
+Game o-- "many" Entity : manages >
+
+TileMap ..> Entity : collision detection >
+Game ..> Screenshot : uses >
+Menu ..> Mario : follows >
+GameInfo ..> Mario : follows >
+
+note right of Entity
+  Base class for all
+  game objects with
+  common physics and
+  rendering behavior
+end note
+
+note right of Game
+  Main game controller
+  managing game loop,
+  state, and all entities
+end note
+
+note bottom of TileMap
+  Handles level tiles,
+  collision detection
+  with environment
+end note
+
+@enduml

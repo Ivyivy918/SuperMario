@@ -1,0 +1,152 @@
+@startuml SuperMario_Sequence_Diagram
+
+' Title and style
+title SuperMario Game - Main Game Flow Sequence Diagram
+skinparam sequenceMessageAlign center
+skinparam responseMessageBelowArrow true
+
+actor Player
+participant "Game\n(Controller)" as Game
+participant "Menu" as Menu
+participant "Mario\n(Player)" as Mario
+participant "TileMap\n(Level)" as Map
+participant "Entity\n(Enemies)" as Enemy
+participant "Bonus\n(Collectible)" as Bonus
+participant "GameInfo\n(HUD)" as Info
+
+== Game Initialization ==
+Player -> Game: Start Application
+activate Game
+Game -> Menu: new Menu()
+Game -> Map: new TileMap()
+Game -> Map: load("array.txt")
+Game -> Mario: new Mario()
+Game -> Info: new GameInfo()
+Game -> Game: addMobs() from "mobs.txt"
+Game -> Enemy: create enemies
+Game -> Bonus: create bonuses
+
+== Main Menu ==
+Game -> Menu: draw(window, state)
+activate Menu
+Menu --> Player: Display Menu
+deactivate Menu
+Player -> Menu: Select "Start Game"
+Menu -> Game: Change state to PLAY
+
+== Game Loop (Playing) ==
+loop Every Frame
+
+    == Input Handling ==
+    Player -> Game: Keyboard Input (Arrow Keys, Space)
+    Game -> Mario: moveLeft() / moveRight()
+    Game -> Mario: setCanJump(true) [if Space pressed]
+
+    == Update Phase ==
+    Game -> Game: update()
+    activate Game
+
+    Game -> Mario: update(gameState)
+    activate Mario
+    Mario -> Mario: Apply velocity & gravity
+    Mario --> Game: Updated position
+    deactivate Mario
+
+    Game -> Enemy: update() [for all enemies]
+    activate Enemy
+    Enemy -> Enemy: Move patrol pattern
+    Enemy --> Game: Updated position
+    deactivate Enemy
+
+    Game -> Bonus: update() [for all bonuses]
+
+    == Collision Detection ==
+    Game -> Map: collision(Mario, ...)
+    activate Map
+    Map -> Map: Check tile collisions
+    Map --> Game: Collision response
+    deactivate Map
+
+    Game -> Game: intersection(Mario, Enemy)
+    alt Mario jumps on Enemy
+        Game -> Mario: killingMove()
+        Game -> Enemy: dead()
+        Game -> Info: increaseScoreBonus()
+        Game -> Enemy: Destroy enemy
+    else Enemy hits Mario
+        Game -> Mario: dead() or setBigMario(false)
+        Game -> Info: showLife2() [decrease life]
+        alt Lives == 0
+            Game -> Menu: Change state to GAME_OVER
+        else Lives > 0
+            Game -> Mario: goToStart() [respawn]
+        end
+    end
+
+    Game -> Game: Bonuses() [check bonus collision]
+    alt Mario collects Bonus
+        Game -> Bonus: dead()
+        Game -> Info: increaseCoins()
+        Game -> Info: increaseScoreCoins()
+        alt Bonus is Mushroom
+            Game -> Mario: setBigMario(true)
+        end
+        Game -> Bonus: Destroy bonus
+    end
+
+    Game -> Game: cameraMovement()
+    Game -> Info: countTime()
+
+    deactivate Game
+
+    == Render Phase ==
+    Game -> Game: render()
+    activate Game
+    Game -> Map: draw(window)
+    Game -> Enemy: draw(window) [for all]
+    Game -> Bonus: draw(window) [for all]
+    Game -> Mario: draw(window)
+    Game -> Info: draw(window, state)
+    activate Info
+    Info --> Player: Display Score, Coins, Lives, Time
+    deactivate Info
+    Game --> Player: Display frame
+    deactivate Game
+
+    == Win Condition ==
+    alt Mario reaches end of level
+        Game -> Menu: gameWon(score, coins, time)
+        activate Menu
+        Menu -> Menu: saveResultToFile()
+        Menu -> Menu: sortResults()
+        Menu --> Player: Display Victory Screen
+        deactivate Menu
+        Game -> Game: Change state to RESULTS
+    end
+
+    == Pause ==
+    alt Player presses Escape
+        Game -> Menu: setIsON(true)
+        Game -> Menu: draw(window, PAUSE)
+        Menu --> Player: Display Pause Menu
+        Player -> Menu: Select Resume/Quit
+    end
+
+end
+
+== Game Over / Exit ==
+alt Game Over
+    Game -> Menu: draw(window, GAME_OVER)
+    activate Menu
+    Menu -> Player: typeUserName()
+    Menu -> Menu: saveResultToFile()
+    Menu --> Player: Display Results
+    deactivate Menu
+else Player Quits
+    Player -> Game: Close window
+    Game -> Game: Cleanup & exit
+end
+
+deactivate Game
+
+@enduml
